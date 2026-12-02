@@ -430,7 +430,7 @@ class StringConst {
   static const String FORM_EMAIL_CERTIFIER = "Correo electrónico";
   static const String FORM_PHONE_CERTIFIER = "Teléfono";
   static const String FORM_POSITION_CERTIFIER = "Cargo";
-  static const String FORM_SOCIAL_ENTITY = "¿Vienes de mano de una Entidad Social?";
+  static const String FORM_SOCIAL_ENTITY = "¿A qué entidad social quieres solicitar acompañamiento personalizado?";
   static const String FORM_CURRENT_COUNTRY = "País actual";
   static const String FORM_CURRENT_NATIONALITY = "Nacionalidad";
   static const String FORM_SECOND_NATIONALITY = "Segunda Nacionalidad";

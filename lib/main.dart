@@ -1,7 +1,9 @@
 import 'package:country_picker/country_picker.dart';
+import 'package:enreda_app/app/home/cupertino_scaffold.dart';
 import 'package:enreda_app/app/home/home_page.dart';
 import 'package:enreda_app/app/home/resources/resource_detail/resource_detail_link_page.dart';
 import 'package:enreda_app/app/home/trainingPills/pages/training_pill_page_mobile.dart';
+import 'package:enreda_app/app/home/web_home.dart';
 import 'package:enreda_app/app_theme.dart';
 import 'package:enreda_app/firebase_options.dart';
 import 'package:enreda_app/services/auth.dart';
@@ -11,6 +13,7 @@ import 'package:enreda_app/utils/const.dart';
 import 'package:enreda_app/values/strings.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -46,7 +49,9 @@ Future<void> main() async {
   SystemChrome.setPreferredOrientations(
       [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
-  runApp(MyApp());
+  final app = MyApp();
+  runApp(app);
+  app.listenToNotificationTaps();
 }
 
 /// Reads the browser's initial URL and extracts any deep-link ID into
@@ -118,9 +123,47 @@ class MyApp extends StatelessWidget {
           child: CertificateCompetencyForm(certificationRequestId: state.pathParameters['rid']!),
         ),
       ),
+      // The calendar is a section of the home page, not a page of its own:
+      // select it and land on home. Session invitation notifications carry
+      // `route: '/calendar'`, which Android also uses as the initial route
+      // when the notification launches the app.
+      GoRoute(
+        path: StringConst.PATH_CALENDAR,
+        redirect: (context, state) {
+          CupertinoScaffold.controller.index = 3; // Account tab (mobile)
+          WebHome.selectedIndex.value = 0;
+          WebHome.controller.selectIndex(8); // SesionCalendarPage
+          return StringConst.PATH_HOME;
+        },
+      ),
     ],
     errorBuilder: (context, state) => ErrorPage(state.error),
   );
+
+  /// Opens the screen a push notification refers to when the user taps it.
+  void listenToNotificationTaps() {
+    if (kIsWeb) return;
+
+    // App in background.
+    FirebaseMessaging.onMessageOpenedApp.listen((message) {
+      if (_isSessionInvitation(message)) {
+        _router.go(StringConst.PATH_CALENDAR);
+      } else if (message.data['resourceId'] != null) {
+        _router.push(
+            '${StringConst.PATH_RESOURCES}/${message.data['resourceId']}');
+      }
+    });
+
+    // App closed: the tap launched it.
+    FirebaseMessaging.instance.getInitialMessage().then((message) {
+      if (message != null && _isSessionInvitation(message)) {
+        _router.go(StringConst.PATH_CALENDAR);
+      }
+    });
+  }
+
+  bool _isSessionInvitation(RemoteMessage message) =>
+      message.data['type'] == 'session_invitation';
 
   static FirebaseAnalytics analytics = FirebaseAnalytics.instance;
   static FirebaseAnalyticsObserver observer = FirebaseAnalyticsObserver(analytics: analytics);

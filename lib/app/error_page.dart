@@ -2,7 +2,6 @@ import 'package:enreda_app/app/sign_in/email_sign_in_form_change_notifier.dart';
 import 'package:enreda_app/common_widgets/spaces.dart';
 import 'package:enreda_app/utils/adaptive.dart';
 import 'package:enreda_app/utils/const.dart';
-import 'package:enreda_app/utils/responsive.dart';
 import 'package:enreda_app/values/strings.dart';
 import 'package:enreda_app/values/values.dart';
 import 'package:flutter/foundation.dart';
@@ -16,9 +15,7 @@ class ErrorPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Responsive.isMobile(context) || Responsive.isTablet(context)
-        ? Text('Error de navegación')
-        : Scaffold(
+    return Scaffold(
       appBar: AppBar(
         backgroundColor: Constants.turquoise,
         elevation: 0.0,

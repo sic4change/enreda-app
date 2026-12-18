@@ -12,6 +12,7 @@ import '../../../values/values.dart';
 import '../assistant/list_item_builder.dart';
 import '../models/userEnreda.dart';
 import '../web_home.dart';
+import 'document_columns.dart';
 import 'expandable_doc_category_tile.dart';
 import 'list_item_builder_doc.dart';
 
@@ -88,32 +89,28 @@ class _ParticipantDocumentationPageState extends State<ParticipantDocumentationP
                         Container(
                           alignment: Alignment.centerLeft,
                           child: Padding(
-                            padding: Responsive.isMobile(context) ? EdgeInsets.only(left: 20.0, top: 10, bottom: 10)
-                                : EdgeInsets.only(left: 50, top: 10, bottom: 10),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Container(
-                                    width: Responsive.isMobile(context) ? 150 : Responsive.isDesktopS(context) ? 220 : 370,
-                                    child: CustomTextSmallIcon(text: StringConst.DOC_NAME)),
-                                Spacer(),
-                                Container(
-                                    width: Responsive.isMobile(context) ? 60 : 85,
-                                    child: CustomTextSmallIcon(text: StringConst.CREATION_DATE)),
-                                Spacer(),
-                                Container(
-                                    width: Responsive.isMobile(context) ? 65 : 85,
-                                    child: CustomTextSmallIcon(text: StringConst.RENEW_DATE)),
-                                Spacer(),
-                                Responsive.isMobile(context) ? Container() : Container(
-                                    width: 94,
-                                    child: CustomTextSmallIcon(text: StringConst.CREATED_BY)),
-                                Spacer(),
-                                Responsive.isMobile(context) ? Container() : Container(
-                                  width: 30,
-                                ),
-                              ],
+                            padding: DocumentColumns.rowPadding(context)
+                                .copyWith(top: 10, bottom: 10),
+                            child: LayoutBuilder(
+                              builder: (context, constraints) {
+                                final columns = DocumentColumns(constraints.maxWidth);
+                                return Row(
+                                  children: [
+                                    Expanded(child: _headerCell(StringConst.DOC_NAME)),
+                                    SizedBox(
+                                        width: columns.creationDate,
+                                        child: _headerCell(StringConst.CREATION_DATE)),
+                                    SizedBox(
+                                        width: columns.renovationDate,
+                                        child: _headerCell(StringConst.RENEW_DATE)),
+                                    if (!columns.compact)
+                                      SizedBox(
+                                          width: columns.createdBy,
+                                          child: _headerCell(StringConst.CREATED_BY)),
+                                    SizedBox(width: columns.observations + columns.menu),
+                                  ],
+                                );
+                              },
                             ),
                           ),
                         ),
@@ -134,6 +131,15 @@ class _ParticipantDocumentationPageState extends State<ParticipantDocumentationP
                 )),
           );
         }
+    );
+  }
+
+  // Shrinks the label instead of overflowing when the column is too narrow.
+  Widget _headerCell(String text) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: CustomTextSmallIcon(text: text),
     );
   }
 

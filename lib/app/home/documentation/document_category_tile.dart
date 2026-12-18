@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../utils/functions.dart';
 import '../../../../utils/responsive.dart';
 import '../../../../values/values.dart';
 import '../../../common_widgets/custom_text.dart';
@@ -16,6 +17,7 @@ import '../models/documentCategory.dart';
 import '../models/personalDocumentType.dart';
 import '../models/userEnreda.dart';
 import 'add_documents_form.dart';
+import 'document_columns.dart';
 import 'list_item_builder_doc.dart';
 
 class DocumentCategoryTile extends StatefulWidget {
@@ -55,20 +57,19 @@ class _DocumentCategoryTileState extends State<DocumentCategoryTile> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Padding(
-                      padding: Responsive.isMobile(context)
-                          ? const EdgeInsets.only(left: 20.0, right: 17.0)
-                          : const EdgeInsets.symmetric(
-                              horizontal: 55.0,
-                              vertical: 0.0,
-                            ),
+                      padding: DocumentColumns.rowPadding(context),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.start,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
                             children: [
-                              CustomTextSmall(text: documentSubCategory.title),
-                              Spacer(),
+                              Expanded(
+                                child: CustomTextSmall(
+                                  text: documentSubCategory.title,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
                               InkWell(
                                 onTap: () {
                                   showDialog(
@@ -116,9 +117,6 @@ class _DocumentCategoryTileState extends State<DocumentCategoryTile> {
     UserEnreda participantUser,
   ) {
     final database = Provider.of<Database>(context, listen: false);
-    final DateFormat formatter = Responsive.isMobile(context)
-        ? DateFormat('dd/MM')
-        : DateFormat('dd/MM/yyyy');
     return StreamBuilder<List<DocumentationParticipant>>(
       stream: database.documentationParticipantBySubCategoryStream(
         documentSubCategory,
@@ -134,7 +132,6 @@ class _DocumentCategoryTileState extends State<DocumentCategoryTile> {
             itemBuilder: (context, documentParticipant) {
               return _DocumentItemTile(
                 documentParticipant: documentParticipant,
-                formatter: formatter,
                 documentSubCategory: documentSubCategory,
                 participantUser: participantUser,
               );
@@ -151,13 +148,11 @@ class _DocumentCategoryTileState extends State<DocumentCategoryTile> {
 class _DocumentItemTile extends StatefulWidget {
   const _DocumentItemTile({
     required this.documentParticipant,
-    required this.formatter,
     required this.documentSubCategory,
     required this.participantUser,
   });
 
   final DocumentationParticipant documentParticipant;
-  final DateFormat formatter;
   final PersonalDocumentType documentSubCategory;
   final UserEnreda participantUser;
 
@@ -174,153 +169,159 @@ class _DocumentItemTileState extends State<_DocumentItemTile> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          height: 30,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.start,
-            children: [
-              Icon(
-                Icons.file_copy_outlined,
-                color: AppColors.greyAlt,
-                size: 20.0,
-              ),
-              const SizedBox(width: 10),
-              Container(
-                alignment: Alignment.centerLeft,
-                width: Responsive.isMobile(context)
-                    ? 150
-                    : Responsive.isDesktopS(context)
-                    ? 200
-                    : 350,
-                height: 30,
-                child: CustomTextSmall(
-                  text: widget.documentParticipant.name,
-                  height: 1,
-                ),
-              ),
-              const Spacer(),
-              Container(
-                width: Responsive.isMobile(context) ? 50 : 85,
-                child: CustomTextSmall(
-                  text: widget.formatter.format(
-                    widget.documentParticipant.createDate,
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = DocumentColumns(constraints.maxWidth);
+            final formatter = DateFormat(
+              columns.compact ? 'dd/MM' : 'dd/MM/yyyy',
+            );
+            return Container(
+              height: 30,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.file_copy_outlined,
+                    color: AppColors.greyAlt,
+                    size: 20.0,
                   ),
-                  color: AppColors.primary900,
-                ),
-              ),
-              const SizedBox(width: 15),
-              widget.documentParticipant.renovationDate == null
-                  ? Container(width: Responsive.isMobile(context) ? 50 : 85)
-                  : Container(
-                      width: Responsive.isMobile(context) ? 50 : 85,
-                      child: CustomTextSmall(
-                        text: widget.formatter.format(
-                          widget.documentParticipant.renovationDate!,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => openFile(widget.documentParticipant),
+                      child: Container(
+                        alignment: Alignment.centerLeft,
+                        height: 30,
+                        padding: const EdgeInsets.only(right: 8),
+                        child: CustomTextSmall(
+                          text: widget.documentParticipant.name,
+                          height: 1,
+                          maxLines: 2,
                         ),
-                        color: AppColors.primary900,
                       ),
                     ),
-              const SizedBox(width: 25),
-              Responsive.isMobile(context)
-                  ? Container()
-                  : Container(
-                      width: 25,
-                      height: 25,
-                      child: StreamBuilder<UserEnreda>(
-                        stream: database.userEnredaStreamByUserId(
-                          widget.documentParticipant.createdBy,
-                        ),
-                        builder: (context, snapshot) {
-                          if (!snapshot.hasData) return Container();
-                          if (snapshot.hasData) {
-                            UserEnreda user = snapshot.data!;
-                            String _photo = user.photo ?? '';
-                            return UserProfilePicture(context, _photo);
-                          }
-                          return Container();
-                        },
-                      ),
+                  ),
+                  SizedBox(
+                    width: columns.creationDate,
+                    child: CustomTextSmall(
+                      text: formatter.format(widget.documentParticipant.createDate),
+                      color: AppColors.primary900,
+                      maxLines: 1,
                     ),
-              const Spacer(),
-              Container(
-                width: 30,
-                alignment: Alignment.center,
-                child:
-                    widget.documentParticipant.observations != null &&
-                        widget.documentParticipant.observations!
-                            .trim()
-                            .isNotEmpty
-                    ? InkWell(
-                        hoverColor: Colors.transparent,
-                        splashColor: Colors.transparent,
-                        highlightColor: Colors.transparent,
-                        onTap: () {
-                          setState(() {
-                            _showObservations = !_showObservations;
-                          });
-                        },
-                        child: Image.asset(
-                          ImagePath.ICON_OBSERVATIONS_BUBBLE,
-                          width: 18,
-                          height: 18,
-                          color: _showObservations
-                              ? const Color(0xFF18C5C1)
-                              : const Color(0xFF535A5F),
-                          errorBuilder: (context, error, stackTrace) {
-                            return Icon(
-                              Icons.chat_bubble_outline_rounded,
-                              size: 18,
-                              color: _showObservations
-                                  ? const Color(0xFF18C5C1)
-                                  : const Color(0xFF535A5F),
+                  ),
+                  SizedBox(
+                    width: columns.renovationDate,
+                    child: widget.documentParticipant.renovationDate == null
+                        ? null
+                        : CustomTextSmall(
+                            text: formatter.format(
+                              widget.documentParticipant.renovationDate!,
+                            ),
+                            color: AppColors.primary900,
+                            maxLines: 1,
+                          ),
+                  ),
+                  if (!columns.compact)
+                    Container(
+                      width: columns.createdBy,
+                      alignment: Alignment.centerLeft,
+                      child: SizedBox(
+                        width: 25,
+                        height: 25,
+                        child: StreamBuilder<UserEnreda>(
+                          stream: database.userEnredaStreamByUserId(
+                            widget.documentParticipant.createdBy,
+                          ),
+                          builder: (context, snapshot) {
+                            if (!snapshot.hasData) return Container();
+                            return UserProfilePicture(
+                              context,
+                              snapshot.data!.photo ?? '',
                             );
                           },
                         ),
-                      )
-                    : const SizedBox(),
-              ),
-              const SizedBox(width: 10),
-              Container(
-                alignment: Alignment.center,
-                width: Responsive.isMobile(context) ? 25 : 30,
-                child: PopupMenuButton<MenuItem>(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10.0),
-                  ),
-                  surfaceTintColor: Colors.white,
-                  iconColor: AppColors.primary900,
-                  padding: EdgeInsets.zero,
-                  icon: Icon(Icons.more_horiz, color: AppColors.primary900),
-                  offset: Offset.fromDirection(0.6, 100),
-                  iconSize: 30,
-                  tooltip: widget.documentParticipant.name,
-                  onSelected: (item) => onSelected(
-                    context,
-                    item,
-                    widget.documentSubCategory,
-                    widget.participantUser,
-                    widget.documentParticipant,
-                  ),
-                  itemBuilder: (context) => [
-                    CustomPopupMenuEntry(
-                      child: null,
-                      documentationParticipant: widget.documentParticipant,
+                      ),
                     ),
-                    ...MenuItems.getItemOpen(context).map(buildItem).toList(),
-                    ...MenuItems.getItemDownload(context)
-                        .map(buildItem)
-                        .toList(),
-                    if (!widget.documentParticipant.techCreated) ...[
-                      ...MenuItems.getItemEdit(context).map(buildItem).toList(),
-                      ...MenuItems.getItemDelete(context)
-                          .map(buildItemRed)
-                          .toList(),
-                    ],
-                  ],
-                ),
+                  Container(
+                    width: columns.observations,
+                    alignment: Alignment.center,
+                    child:
+                        widget.documentParticipant.observations != null &&
+                            widget.documentParticipant.observations!
+                                .trim()
+                                .isNotEmpty
+                        ? InkWell(
+                            hoverColor: Colors.transparent,
+                            splashColor: Colors.transparent,
+                            highlightColor: Colors.transparent,
+                            onTap: () {
+                              setState(() {
+                                _showObservations = !_showObservations;
+                              });
+                            },
+                            child: Image.asset(
+                              ImagePath.ICON_OBSERVATIONS_BUBBLE,
+                              width: 18,
+                              height: 18,
+                              color: _showObservations
+                                  ? const Color(0xFF18C5C1)
+                                  : const Color(0xFF535A5F),
+                              errorBuilder: (context, error, stackTrace) {
+                                return Icon(
+                                  Icons.chat_bubble_outline_rounded,
+                                  size: 18,
+                                  color: _showObservations
+                                      ? const Color(0xFF18C5C1)
+                                      : const Color(0xFF535A5F),
+                                );
+                              },
+                            ),
+                          )
+                        : const SizedBox(),
+                  ),
+                  Container(
+                    alignment: Alignment.center,
+                    width: columns.menu,
+                    child: PopupMenuButton<MenuItem>(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10.0),
+                      ),
+                      surfaceTintColor: Colors.white,
+                      iconColor: AppColors.primary900,
+                      padding: EdgeInsets.zero,
+                      icon: Icon(Icons.more_horiz, color: AppColors.primary900),
+                      offset: Offset.fromDirection(0.6, 100),
+                      iconSize: 30,
+                      tooltip: widget.documentParticipant.name,
+                      onSelected: (item) => onSelected(
+                        context,
+                        item,
+                        widget.documentSubCategory,
+                        widget.participantUser,
+                        widget.documentParticipant,
+                      ),
+                      itemBuilder: (context) => [
+                        CustomPopupMenuEntry(
+                          child: null,
+                          documentationParticipant: widget.documentParticipant,
+                        ),
+                        ...MenuItems.getItemOpen(context).map(buildItem).toList(),
+                        ...MenuItems.getItemDownload(context)
+                            .map(buildItem)
+                            .toList(),
+                        if (!widget.documentParticipant.techCreated) ...[
+                          ...MenuItems.getItemEdit(context).map(buildItem).toList(),
+                          ...MenuItems.getItemDelete(context)
+                              .map(buildItemRed)
+                              .toList(),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         ),
         if (_showObservations &&
             widget.documentParticipant.observations != null &&

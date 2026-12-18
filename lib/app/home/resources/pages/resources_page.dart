@@ -165,21 +165,7 @@ class _ResourcesPageState extends State<ResourcesPage> {
         });
       });
 
-      FirebaseMessaging.onMessageOpenedApp.listen((message) {
-        print('on resume $message');
-        setStateIfMounted(() {
-          if (message.notification != null)
-            widget._message = message.notification!.title ?? '';
-        });
-
-        if (message.data["type"] == "session_invitation") {
-          // Notificación de invitación a sesión → navegar al calendario
-          context.go(StringConst.PATH_CALENDAR);
-        } else if (message.data["resourceId"] != null) {
-          context.push(
-              '${StringConst.PATH_RESOURCES}/${message.data["resourceId"]}');
-        }
-      });
+      // Notification taps are handled app-wide in main.dart.
       _firebaseMessaging.requestPermission(
           sound: true, badge: true, alert: true);
       _firebaseMessaging.getToken().then((token) {

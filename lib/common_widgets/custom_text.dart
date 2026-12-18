@@ -139,8 +139,9 @@ class CustomTextNormalSmall extends StatelessWidget {
 
 class CustomTextSmall extends StatelessWidget {
 
-  const CustomTextSmall({super.key,  required this.text, this.height = 1.5, this.color = AppColors.greyAlt});
+  const CustomTextSmall({super.key,  required this.text, this.height = 1.5, this.color = AppColors.greyAlt, this.maxLines});
   final String text;
+  final int? maxLines;
   final double height;
   final Color color;
 
@@ -150,6 +151,8 @@ class CustomTextSmall extends StatelessWidget {
     TextTheme textTheme = Theme.of(context).textTheme;
     return Text(
       text,
+      maxLines: maxLines,
+      overflow: maxLines == null ? null : TextOverflow.ellipsis,
       style: textTheme.bodySmall?.copyWith(
         color: color,
         height: height,
